@@ -1,0 +1,243 @@
+{
+  "name": "ChatBOT Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant. Your job is to provide answer based on the questions asked by user.\nYou have access to the Zoom for creating meeting if user wants.",
+          "maxIterations": 100
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "8625c2d6-b9e1-4da8-b5a7-0f2712c5d5ae",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        128,
+        160
+      ],
+      "id": "e22ca618-ad85-4ac7-a4af-0e144360b97f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "G8YITA1AwU9yjC7Q",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "0b3c33dd-0c01-49f5-8098-c7106cc4cc32",
+      "name": "Telegram Trigger",
+      "webhookId": "d616593e-9f63-4d8a-861a-87da75ff6dc4",
+      "credentials": {
+        "telegramApi": {
+          "id": "6U19f5JUmg8dXH6p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Edit Fields').item.json.message.chat.id }}",
+        "message": "={{ $json.output.replace(/\\*/g, '') }}\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "06d5a4c9-a7be-4df0-b763-9e68c29db697",
+      "name": "Send message and wait for response",
+      "webhookId": "dd32a5bb-f2bf-45f2-a1ee-e12718ea5234",
+      "credentials": {
+        "telegramApi": {
+          "id": "6U19f5JUmg8dXH6p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c8c578f-34fa-4472-abeb-f87268a9c1d4",
+              "name": "message.text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "0ad7687f-4863-4e9c-a1b4-bca4105584e3",
+              "name": "message.chat.id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        0
+      ],
+      "id": "12d3aaa1-a059-4763-b00b-7cbb229f008a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create a meeting in Zoom",
+        "authentication": "oAuth2",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.zoomTool",
+      "typeVersion": 1,
+      "position": [
+        528,
+        176
+      ],
+      "id": "570205d5-fbc6-45fc-a69a-dccccc8b5015",
+      "name": "Create a meeting in Zoom",
+      "credentials": {
+        "zoomOAuth2Api": {
+          "id": "koZ5zVGIpr0AJIPd",
+          "name": "Zoom account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        224
+      ],
+      "id": "3e540163-85ba-4e01-ac74-7c0a36774e55",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a meeting in Zoom": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b50cde2b-a5e2-4fdb-8623-03bddeb2668d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28bf1e9aaf9f2f058adee3183ede7fe85531d9fdeace254121b9aed0e160505d"
+  },
+  "id": "ulTRdiisPivT1Iqw",
+  "tags": [
+    {
+      "createdAt": "2025-10-23T10:29:00.721Z",
+      "updatedAt": "2025-10-23T10:29:00.721Z",
+      "id": "p3JMMES83SY8mCup",
+      "name": "chatbot"
+    }
+  ]
+}
